@@ -332,6 +332,7 @@ export default function App() {
       <nav>{nav.map(([key, Icon]) => <button key={key} title={t[key]} className={section === key ? "nav-item active" : "nav-item"} onClick={() => navigate(key as Section)}><Icon size={18}/><span>{t[key]}</span></button>)}</nav>
       <div className="sidebar-bottom"><div className="status-dot"/> All systems in development</div>
     </aside>
+    {!sidebar && <button className="mobile-sidebar-opener" onClick={() => setSidebar(true)} aria-label="Expand sidebar" title="Expand sidebar"><span>&gt;</span></button>}
     <main className="main">
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setSidebar(!sidebar)} aria-label={sidebar ? "Collapse sidebar" : "Expand sidebar"} title={sidebar ? "Collapse sidebar" : "Expand sidebar"}><span>{sidebar ? "<" : ">"}</span></button>
