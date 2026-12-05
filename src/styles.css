@@ -914,3 +914,53 @@ textarea:focus-visible, a:focus-visible {
 .kvara-disconnect{margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .kvara-chat-intro{flex-wrap:wrap}
 @media(max-width:560px){.kvara-connect-panel{padding:15px;margin:12px 0}.kvara-disconnect{margin-left:0}}
+
+
+/* Vertical sidebar edge handle — centered, like the requested rail-and-chevron control. */
+@media (min-width: 561px) {
+  .sidebar-edge-toggle {
+    position: absolute !important;
+    z-index: 30 !important;
+    top: 50% !important;
+    right: -14px !important;
+    transform: translateY(-50%) !important;
+    width: 28px !important;
+    height: 104px !important;
+    display: grid !important;
+    place-items: center !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(164,183,208,.32) !important;
+    border-left: 0 !important;
+    border-radius: 0 12px 12px 0 !important;
+    color: #eaf2ff !important;
+    background: #14243a !important;
+    box-shadow: 7px 0 20px rgba(0,0,0,.24) !important;
+    cursor: pointer !important;
+  }
+  .sidebar-edge-toggle::before,
+  .sidebar-edge-toggle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    height: 30px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: rgba(180,205,235,.65);
+    pointer-events: none;
+  }
+  .sidebar-edge-toggle::before { top: 8px; }
+  .sidebar-edge-toggle::after { bottom: 8px; }
+  .sidebar-edge-toggle span {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin: 0 !important;
+    font: 500 24px/1 Arial, sans-serif !important;
+  }
+  .sidebar-edge-toggle:hover {
+    background: #1b3554 !important;
+    border-color: rgba(180,205,235,.58) !important;
+  }
+}
