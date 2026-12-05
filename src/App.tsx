@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import KggTools from "./KggTools";
 import { Sparkles, FolderOpen, WandSparkles, LifeBuoy, BrainCircuit, Settings, Globe2, Monitor, Activity, ArrowUpRight, Plus, Menu, ChevronDown, Image as ImageIcon, Home, Upload, Download, RotateCw, Info, UserRound, BadgeCheck, ShieldCheck, LogOut, Building2, Users, ReceiptText, Server, Plug, Trash2, ExternalLink, CheckCircle2, Send } from "lucide-react";
 
-const KVARA_API_BASE = "https://kvara-ai-3.kvaraai.workers.dev";
+const KVARA_API_BASE = "https://kvara-ai-3.kvaraglobal.workers.dev";
 async function kvaraRequest(path: string, options: RequestInit = {}) {
   const response = await fetch(KVARA_API_BASE + path, { ...options, credentials: "include", headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
