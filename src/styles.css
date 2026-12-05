@@ -1009,3 +1009,11 @@ textarea:focus-visible, a:focus-visible {
     font: 500 24px/1 Arial, sans-serif !important;
   }
 }
+
+
+/* Final positioning override: keep the sidebar handle exactly halfway down the sidebar. */
+.sidebar { position: relative !important; }
+.sidebar-edge-toggle {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
