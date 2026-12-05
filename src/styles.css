@@ -1058,3 +1058,13 @@ textarea:focus-visible, a:focus-visible {
   .mobile-sidebar-opener span { position: relative; z-index: 1; font: 500 24px/1 Arial,sans-serif; }
 }
 @media (min-width: 561px) { .mobile-sidebar-opener { display: none !important; } }
+
+
+/* Remove the decorative vertical rails from both sidebar edge controls. */
+.sidebar-edge-toggle::before,
+.sidebar-edge-toggle::after,
+.mobile-sidebar-opener::before,
+.mobile-sidebar-opener::after {
+  display: none !important;
+  content: none !important;
+}
