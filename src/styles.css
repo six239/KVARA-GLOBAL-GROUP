@@ -964,3 +964,48 @@ textarea:focus-visible, a:focus-visible {
     border-color: rgba(180,205,235,.58) !important;
   }
 }
+
+
+/* Keep the same edge close handle available while the mobile drawer is open. */
+@media (max-width: 560px) {
+  .sidebar:not(.collapsed) { overflow: visible !important; }
+  .sidebar-edge-toggle {
+    display: grid !important;
+    position: absolute !important;
+    z-index: 40 !important;
+    top: 50% !important;
+    right: -14px !important;
+    transform: translateY(-50%) !important;
+    width: 28px !important;
+    height: 92px !important;
+    place-items: center !important;
+    padding: 0 !important;
+    border: 1px solid rgba(164,183,208,.32) !important;
+    border-left: 0 !important;
+    border-radius: 0 12px 12px 0 !important;
+    color: #eaf2ff !important;
+    background: #14243a !important;
+    box-shadow: 7px 0 20px rgba(0,0,0,.24) !important;
+  }
+  .sidebar-edge-toggle::before,
+  .sidebar-edge-toggle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    height: 24px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: rgba(180,205,235,.65);
+    pointer-events: none;
+  }
+  .sidebar-edge-toggle::before { top: 7px; }
+  .sidebar-edge-toggle::after { bottom: 7px; }
+  .sidebar-edge-toggle span {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin: 0 !important;
+    font: 500 24px/1 Arial, sans-serif !important;
+  }
+}
