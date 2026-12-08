@@ -1,0 +1,159 @@
+openapi: 3.1.0
+info:
+  title: KVARA Creative Engine API
+  version: 0.1.0
+  description: >
+    Provider-neutral job contract for future self-hosted image and video
+    generation. This is a design specification, not a deployed API.
+servers:
+  - url: https://creative.example.invalid
+    description: Placeholder only; no live server exists.
+paths:
+  /v1/capabilities:
+    get:
+      summary: List available generation capabilities
+      responses:
+        "200":
+          description: Current worker capabilities and availability
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [offline, online, busy]
+                  worker_id:
+                    type: [string, "null"]
+                  capabilities:
+                    type: array
+                    items:
+                      type: string
+                      enum: [text-to-image, image-to-image, text-to-video, image-to-video]
+                  note:
+                    type: string
+  /v1/jobs:
+    post:
+      summary: Create a generation job
+      description: >
+        A future coordinator accepts a job only when an authorized worker is
+        available. Free notebook sessions are temporary; this endpoint is not
+        currently hosted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateJob"
+      responses:
+        "202":
+          description: Job accepted into the queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: Invalid request
+        "409":
+          description: No eligible worker currently available
+  /v1/jobs/{job_id}:
+    get:
+      summary: Get job status and output metadata
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          description: Unknown job
+  /v1/jobs/{job_id}/cancel:
+    post:
+      summary: Request cancellation
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "202":
+          description: Cancellation requested
+        "404":
+          description: Unknown job
+components:
+  parameters:
+    JobId:
+      name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateJob:
+      type: object
+      additionalProperties: false
+      required: [task, prompt, model_id]
+      properties:
+        task:
+          type: string
+          enum: [text-to-image, image-to-image, text-to-video, image-to-video]
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        negative_prompt:
+          type: string
+          maxLength: 2000
+        model_id:
+          type: string
+          description: Allowlisted model identifier; never an arbitrary download URL.
+        workflow_id:
+          type: string
+          description: Versioned, reviewed ComfyUI workflow identifier.
+        input_asset_id:
+          type: string
+          description: Required for image-to-image and image-to-video tasks.
+        width:
+          type: integer
+          minimum: 256
+          maximum: 2048
+        height:
+          type: integer
+          minimum: 256
+          maximum: 2048
+        frames:
+          type: integer
+          minimum: 1
+          maximum: 240
+        seed:
+          type: integer
+          minimum: 0
+        output_format:
+          type: string
+          enum: [png, webp, mp4, webm]
+    Job:
+      type: object
+      required: [job_id, task, status, created_at]
+      properties:
+        job_id:
+          type: string
+        task:
+          type: string
+        status:
+          type: string
+          enum: [queued, assigned, running, succeeded, failed, cancelled]
+        created_at:
+          type: string
+          format: date-time
+        worker_id:
+          type: [string, "null"]
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+        output_asset_ids:
+          type: array
+          items:
+            type: string
+        error_code:
+          type: [string, "null"]
