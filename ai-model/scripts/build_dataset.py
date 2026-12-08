@@ -15,7 +15,7 @@ CATEGORIES = {"general_knowledge","reasoning","mathematics","science","programmi
 
 def norm(s):
     s = unicodedata.normalize("NFKC", s).casefold()
-    return re.sub(r"\\s+", " ", s).strip()
+    return re.sub(r"\s+", " ", s).strip()
 
 def infer_language(text):
     counts = Counter()
