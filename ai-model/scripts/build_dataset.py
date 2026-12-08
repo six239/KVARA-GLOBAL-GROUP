@@ -106,11 +106,13 @@ def main():
     for lang in LANGS:
         rows=db.execute("SELECT rank,payload FROM examples WHERE language=? ORDER BY rank LIMIT ?",(lang,args.target_per_language))
         files_out={name:(out/f"{lang}.{name}.jsonl").open("w",encoding="utf-8") for name in ("train","validation","test")}
+        total=min(counts[lang], args.target_per_language)
+        train_end=max(1, min(int(total*0.90), total-2)) if total>=3 else total
+        val_end=max(train_end+1, min(int(total*0.95), total-1)) if total>=3 else total
         try:
             for i,(rank,payload) in enumerate(rows):
-                bucket=i%100
-                name="train" if bucket<90 else ("validation" if bucket<95 else "test")
-                files_out[name].write(payload+"\n")
+                name="train" if i<train_end else ("validation" if i<val_end else "test")
+                files_out[name].write(payload+"\\n")
                 split_counts[lang][name]+=1; selected[lang]+=1
         finally:
             for f in files_out.values(): f.close()
