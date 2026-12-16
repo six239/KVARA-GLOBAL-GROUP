@@ -219,6 +219,8 @@ footer {
 .kvara-title-row { display: flex; align-items: center; gap: 12px; }
 .kvara-title-row h1 { margin: 18px 0 13px; }
 .kvara-switcher { position: relative; display: inline-flex; align-items: center; }
+.kvara-video-direct { min-height:40px; padding:0 13px; border:1px solid rgba(168,126,255,.42); border-radius:11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#f0e9ff; background:rgba(126,78,220,.18); font:inherit; font-size:13px; font-weight:650; cursor:pointer; }
+.kvara-video-direct:hover { background:rgba(126,78,220,.3); }
 .kvara-switch-button {
   width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.18);
   border-radius: 11px; display: grid; place-items: center;
