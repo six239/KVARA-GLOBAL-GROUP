@@ -51,6 +51,24 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/stats") {
+      if (request.method !== "GET" && request.method !== "POST") return json({ error: "Use GET or POST." }, 405);
+      if (request.method === "POST") {
+        let body: { visitorId?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON." }, 400); }
+        const visitorId = typeof body.visitorId === "string" ? body.visitorId : "";
+        if (!/^[a-zA-Z0-9-]{16,80}$/.test(visitorId)) return json({ error: "Invalid visitor identifier." }, 400);
+        const visitorHash = await digest("kgg-presence:" + visitorId);
+        await env.AUTH_DB.prepare("INSERT INTO visitor_presence (visitor_hash,last_seen_at) VALUES (?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(visitor_hash) DO UPDATE SET last_seen_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(visitorHash).run();
+      }
+      const [members, online] = await Promise.all([
+        env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM users WHERE disabled_at IS NULL").first<{total:number}>(),
+        env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM visitor_presence WHERE last_seen_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-5 minutes')").first<{total:number}>()
+      ]);
+      return json({ members: members?.total || 0, online: online?.total || 0, onlineWindowMinutes: 5 });
+    }
+
+
 
 
     if (url.pathname === "/api/projects") {
