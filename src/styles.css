@@ -1088,3 +1088,41 @@ textarea:focus-visible, a:focus-visible {
 @media(max-width:560px) {
   .video-history-item { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Sidebar position lock: keep the rail and its edge toggle anchored while the page scrolls. */
+@media (min-width: 561px) {
+  .shell {
+    align-items: flex-start;
+  }
+  .sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    align-self: flex-start !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
+    max-height: 100vh !important;
+  }
+  .sidebar-edge-toggle {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+@media (max-width: 560px) {
+  .sidebar:not(.collapsed) {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+  .sidebar-edge-toggle {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
