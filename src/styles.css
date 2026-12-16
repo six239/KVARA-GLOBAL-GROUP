@@ -1126,3 +1126,122 @@ textarea:focus-visible, a:focus-visible {
     -webkit-user-select: none;
   }
 }
+
+
+/* Universal responsive layout pass: compact phones through tablets and desktops. */
+html, body, #root { width: 100%; max-width: 100%; }
+body { overflow-x: hidden; }
+.shell, .main, .content, .page, .hero { min-width: 0; max-width: 100%; }
+.main { width: 0; flex: 1 1 auto; }
+.content { width: 100%; min-width: 0; }
+img, video, iframe, canvas, svg { max-width: 100%; }
+button, input, textarea, select { max-width: 100%; }
+input, textarea, select { min-width: 0; }
+.page *, .hero *, .studio-panel *, .image-editor *, .form-card * { min-width: 0; }
+.page h1, .hero h1, .subtitle, .crumb, .business-record, .project-card,
+.help-walkthrough, .generated-result, .about-card { overflow-wrap: anywhere; }
+.projects-grid, .feature-grid, .settings-grid, .business-stats,
+.business-info-grid, .video-options, .people-upload-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-card, .form-card, .builder-card, .studio-panel, .image-editor { min-width: 0; }
+.primary, .secondary, .new-project { min-height: 44px; white-space: normal; }
+.studio-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.studio-tab { min-width: 0; }
+.video-preview video, .website-preview { max-width: 100%; }
+table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* Small laptops and tablets */
+@media (max-width: 900px) {
+  .sidebar { width: 220px; }
+  .sidebar.collapsed { width: 68px; }
+  .content { padding: 48px 24px 42px; }
+  .topbar { padding-left: 18px; padding-right: 18px; }
+  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kvara-title-row { flex-wrap: wrap; }
+}
+
+/* Phones, including 360px-wide Redmi Note 7-class screens */
+@media (max-width: 560px) {
+  .shell { display: flex; width: 100%; overflow-x: clip; }
+  .sidebar:not(.collapsed) {
+    width: min(280px, calc(100vw - 48px)) !important;
+    max-width: calc(100vw - 48px) !important;
+    padding: 18px 14px !important;
+  }
+  .sidebar.collapsed { display: none !important; }
+  .main { width: 100%; min-width: 0; }
+  .topbar {
+    min-height: 56px !important;
+    height: auto;
+    padding: 7px 10px !important;
+    gap: 7px !important;
+    flex-wrap: nowrap;
+  }
+  .crumb { flex: 1 1 auto; min-width: 0; font-size: 10px !important; }
+  .crumb span { padding: 0 4px; }
+  .top-actions { flex: 0 1 auto; min-width: 0; gap: 5px !important; }
+  .top-actions select { width: auto; max-width: 82px !important; min-width: 0; font-size: 10px !important; }
+  .free-access-label { padding: 5px 6px !important; font-size: 6px !important; letter-spacing: .2px !important; }
+  .content { padding: 34px 12px 30px !important; }
+  .hero { width: 100%; }
+  .hero h1, .page h1 {
+    font-size: clamp(29px, 8.5vw, 40px) !important;
+    line-height: 1.12 !important;
+    letter-spacing: -1px !important;
+    margin-top: 14px;
+  }
+  .hero .subtitle, .page .subtitle { font-size: 13px !important; line-height: 1.6 !important; }
+  .builder-card, .form-card, .studio-panel, .image-editor, .about-card,
+  .support-assistant-card, .support-chat-panel, .kvara-chat-panel {
+    width: 100%;
+    max-width: 100%;
+    padding: 13px !important;
+    border-radius: 14px !important;
+  }
+  .builder-head { align-items: flex-start; flex-wrap: wrap; gap: 9px; }
+  .pill { margin-left: 0; }
+  .builder-card textarea, .studio-prompt { min-height: 112px; font-size: 14px; }
+  .builder-foot { align-items: stretch; flex-direction: column; gap: 10px; }
+  .builder-foot .primary, .form-card .primary { width: 100%; justify-self: stretch; }
+  .feature-grid, .projects-grid, .help-guide-list, .settings-grid,
+  .business-stats, .business-info-grid, .video-options, .people-upload-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .kvara-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kvara-title-row h1 { flex: 1 1 100%; margin: 8px 0 3px !important; }
+  .kvara-video-direct { flex: 1 1 auto; min-width: 0; }
+  .kvara-switcher { flex: 0 0 auto; }
+  .editor-heading { align-items: flex-start; flex-wrap: wrap; }
+  .editor-preview { min-height: 130px; padding: 8px; }
+  .upload-image, .people-upload { max-width: 100%; }
+  .video-options > *, .form-card > *, .studio-panel > * { min-width: 0; }
+  .business-inline-form, .support-chat-form { flex-direction: column; align-items: stretch; }
+  .business-inline-form > *, .support-chat-form > * { width: 100%; }
+  .video-history-item { align-items: flex-start; flex-direction: column; }
+  .video-history-item a { white-space: normal; overflow-wrap: anywhere; }
+  .website-preview { height: 58vh; min-height: 280px; }
+  .help-walkthrough { padding: 13px; }
+  .walkthrough-actions { flex-wrap: wrap; }
+  .walkthrough-actions button { flex: 1 1 120px; }
+  footer { padding: 14px 12px; gap: 8px; }
+}
+
+/* Very narrow phones: keep controls readable and prevent horizontal scrolling. */
+@media (max-width: 380px) {
+  .content { padding-left: 10px !important; padding-right: 10px !important; }
+  .topbar { padding-left: 7px !important; padding-right: 7px !important; gap: 5px !important; }
+  .free-access-label { display: none !important; }
+  .top-actions select { max-width: 76px !important; }
+  .hero h1, .page h1 { font-size: clamp(27px, 8vw, 32px) !important; }
+  .builder-card, .form-card, .studio-panel, .image-editor { padding: 11px !important; }
+  .primary, .secondary, .studio-tab { font-size: 12px; }
+  .brand { gap: 8px; }
+}
+
+/* Touch targets and motion preferences */
+@media (pointer: coarse) {
+  .nav-item, .primary, .secondary, .studio-tab, .icon-button,
+  .kvara-switch-button, .mobile-sidebar-opener { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
