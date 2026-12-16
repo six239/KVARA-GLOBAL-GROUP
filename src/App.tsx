@@ -184,12 +184,43 @@ export default function App() {
   });
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 560);
   const [account, setAccount] = useState<{id:string;email:string;verified:boolean;owner:boolean}|null>(null);
+  const [communityStats, setCommunityStats] = useState<{members:number;online:number}|null>(null);
   const [authMode, setAuthMode] = useState<"login"|"register">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   useEffect(() => { fetch("/api/auth/me").then(r=>r.json()).then(d=>setAccount(d.user||null)).catch(()=>setAccount(null)); }, []);
+  useEffect(() => {
+    let active = true;
+    let visitorId = localStorage.getItem("kgg-visitor-id");
+    if (!visitorId) {
+      visitorId = crypto.randomUUID();
+      localStorage.setItem("kgg-visitor-id", visitorId);
+    }
+    const updateStats = async (heartbeat: boolean) => {
+      try {
+        const response = await fetch("/api/stats", heartbeat ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visitorId })
+        } : { method: "GET", cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active && Number.isFinite(data.members) && Number.isFinite(data.online)) {
+          setCommunityStats({ members: data.members, online: data.online });
+        }
+      } catch {}
+    };
+    updateStats(true);
+    const refreshTimer = window.setInterval(() => updateStats(false), 30000);
+    const heartbeatTimer = window.setInterval(() => updateStats(true), 60000);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      window.clearInterval(heartbeatTimer);
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     kvaraRequest("/api/auth/me").then(data => { if (active) setKvaraUser(data.user || null); }).catch(() => { if (active) setKvaraUser(null); });
@@ -408,7 +439,11 @@ export default function App() {
       <div className="content">
         {section === "webora" && <section className="hero">
           <div className="eyebrow"><Sparkles size={14}/> AI WEBSITE STUDIO</div>
-          <h1>{t.welcome}</h1><p className="subtitle">{t.sub}</p>{!isNativeApp && !apkInstallConfirmed && <div className="app-download-actions"><a className="primary app-download-cta" href="https://github.com/six239/KVARA-GLOBAL-GROUP/releases/latest/download/Kvara-Global-Group.apk"><Download size={17}/>{t.appDownload}</a><button className="secondary" type="button" onClick={confirmApkInstalled}>{lang === "ka" ? "აპი უკვე დავაინსტალირე" : lang === "ru" ? "Я уже установил приложение" : "I've installed the app"}</button></div>}
+          <h1>{t.welcome}</h1><p className="subtitle">{t.sub}</p>
+          <div className="community-stats" aria-label="Kvara Global community statistics">
+            <article className="community-stat"><span className="community-stat-icon"><Users size={18}/></span><div><strong>{communityStats ? communityStats.members.toLocaleString() : "—"}</strong><span>{lang === "ka" ? "რეგისტრირებული წევრი" : lang === "ru" ? "Участников" : "Registered members"}</span></div></article>
+            <article className="community-stat"><span className="community-stat-icon online"><Activity size={18}/></span><div><strong>{communityStats ? communityStats.online.toLocaleString() : "—"}</strong><span>{lang === "ka" ? "ახლა ონლაინ" : lang === "ru" ? "Сейчас онлайн" : "Online now"}</span></div><i className="community-live-dot" aria-hidden="true"/></article>
+          </div>{!isNativeApp && !apkInstallConfirmed && <div className="app-download-actions"><a className="primary app-download-cta" href="https://github.com/six239/KVARA-GLOBAL-GROUP/releases/latest/download/Kvara-Global-Group.apk"><Download size={17}/>{t.appDownload}</a><button className="secondary" type="button" onClick={confirmApkInstalled}>{lang === "ka" ? "აპი უკვე დავაინსტალირე" : lang === "ru" ? "Я уже установил приложение" : "I've installed the app"}</button></div>}
           <div className="builder-card">
             <div className="builder-head"><div className="orb"><WandSparkles size={20}/></div><div><b>{t.webora}</b><small>Turn your idea into a website</small></div><span className="pill">STUDIO</span></div>
             <textarea value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={t.prompt}/>
