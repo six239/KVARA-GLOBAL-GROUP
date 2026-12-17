@@ -1304,3 +1304,19 @@ table { display: block; max-width: 100%; overflow-x: auto; }
   .community-stat strong { font-size: 17px; }
   .community-stat div span { font-size: 9px; }
 }
+
+
+/* Kvara AI Video Studio generation controls */
+.video-options { margin-top: 15px; }
+.video-options .studio-label { display: grid; gap: 8px; }
+.video-progress-panel {
+  margin: 16px 0; padding: 14px; border: 1px solid rgba(168,126,255,.24);
+  border-radius: 12px; background: rgba(126,78,220,.08);
+}
+.video-progress-label { display: flex; justify-content: space-between; gap: 12px; color: #e9e2ff; font-size: 12px; }
+.video-progress-label b { color: #c6a7ff; font-variant-numeric: tabular-nums; }
+.video-progress-track { height: 7px; margin: 11px 0 9px; overflow: hidden; border-radius: 20px; background: rgba(255,255,255,.1); }
+.video-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8d5cff,#c4a4ff); transition: width .35s ease; }
+.video-progress-track span.indeterminate { width: 36%; animation: video-progress-sweep 1.5s ease-in-out infinite alternate; }
+.video-progress-panel small { color: #aab4c5; font-size: 10px; line-height: 1.5; }
+@keyframes video-progress-sweep { from { transform: translateX(-15%); } to { transform: translateX(190%); } }
