@@ -139,6 +139,9 @@ export default function App() {
   const [imageError, setImageError] = useState("");
   const [videoMode, setVideoMode] = useState<"text" | "image">("text");
   const [videoPrompt, setVideoPrompt] = useState("");
+  const [videoDuration, setVideoDuration] = useState("5");
+  const [videoAspectRatio, setVideoAspectRatio] = useState("16:9");
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const [videoCamera, setVideoCamera] = useState("slow cinematic dolly");
   const [videoLook, setVideoLook] = useState("cinematic realism");
   const [videoImage, setVideoImage] = useState("");
@@ -313,23 +316,29 @@ export default function App() {
     const promptText = [videoPrompt.trim(), `Camera movement: ${videoCamera}.`, `Visual treatment: ${videoLook}.`].join(" ");
     if (!promptText || videoBusy || (videoMode === "image" && !videoImage)) return;
     if (!kvaraUser) { setVideoError("Connect your Kvara AI account in the Chat tab first."); return; }
-    setVideoBusy(true); setVideoError(""); setVideoUrl(""); setVideoStatus("Submitting");
+    setVideoBusy(true); setVideoError(""); setVideoUrl(""); setVideoStatus("Submitting"); setVideoProgress(null);
     try {
       const data = await kvaraRequest("/api/video", {
         method: "POST",
-        body: JSON.stringify({ prompt: promptText, ...(videoMode === "image" ? { image: videoImage } : {}) })
+        body: JSON.stringify({
+          prompt: promptText,
+          seconds: videoDuration,
+          aspectRatio: videoAspectRatio,
+          ...(videoMode === "image" ? { image: videoImage } : {})
+        })
       });
       if (typeof data.id !== "string") throw new Error(data.error || "Kvara AI did not return a video job ID.");
       setVideoStatus(String(data.status || "starting"));
       if (typeof data.videoUrl === "string" && data.videoUrl.startsWith("https://")) {
-        setVideoUrl(data.videoUrl); setVideoStatus("succeeded"); await loadVideoHistory(); return;
+        setVideoUrl(data.videoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
       }
-      for (let attempt = 0; attempt < 180; attempt++) {
-        await new Promise(resolve => window.setTimeout(resolve, 3000));
+      for (let attempt = 0; attempt < 120; attempt++) {
+        await new Promise(resolve => window.setTimeout(resolve, 15000));
         const status = await kvaraRequest("/api/video/" + encodeURIComponent(data.id));
         setVideoStatus(String(status.status || "processing"));
+        if (typeof status.progress === "number") setVideoProgress(status.progress);
         if (typeof status.videoUrl === "string" && status.videoUrl.startsWith("https://")) {
-          setVideoUrl(status.videoUrl); await loadVideoHistory(); return;
+          setVideoUrl(status.videoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
         }
         if (status.status === "failed" || status.status === "canceled") {
           throw new Error(status.error || "Video generation did not complete.");
@@ -476,12 +485,12 @@ export default function App() {
             <div className="editor-heading"><Video size={22}/><div><b>Video Studio</b><p>Create a short video from a text prompt or animate an image.</p></div></div>
             {!kvaraUser && <div className="business-note">Connect your Kvara AI account in the Chat tab before generating videos. <button className="secondary" onClick={() => setKvaraView("home")}>Connect account</button></div>}
             <div className="studio-tabs"><button className={videoMode==="text"?"studio-tab active":"studio-tab"} onClick={() => setVideoMode("text")}>Text-to-Video</button><button className={videoMode==="image"?"studio-tab active":"studio-tab"} onClick={() => setVideoMode("image")}>Image-to-Video</button></div>
-            <label className="studio-label">Describe your video</label><textarea className="studio-prompt" value={videoPrompt} onChange={e=>setVideoPrompt(e.target.value)} placeholder="Describe the scene, movement, camera motion, and visual style…"/><div className="studio-enhance-row"><label>Camera movement<select value={videoCamera} onChange={e=>setVideoCamera(e.target.value)}><option value="slow cinematic dolly">Slow dolly</option><option value="smooth orbit around the subject">Orbit shot</option><option value="crane rise revealing the scene">Crane reveal</option><option value="steady tracking shot">Tracking shot</option><option value="gentle handheld movement">Handheld</option><option value="static locked-off shot">Static shot</option></select></label><label>Visual style<select value={videoLook} onChange={e=>setVideoLook(e.target.value)}><option value="cinematic realism">Cinematic</option><option value="anime film aesthetic">Anime</option><option value="stylized 3D animation">3D animation</option><option value="dreamlike fantasy visuals">Fantasy</option><option value="documentary realism">Documentary</option></select></label></div><div className="studio-recipe-row"><span>Scene starters</span>{["A futuristic city at sunset","A sports car driving through a neon city","A fantasy castle above the clouds","A product rotating in a dark studio"].map(recipe=><button type="button" className="secondary" key={recipe} onClick={()=>setVideoPrompt(current=>current.trim()?current.trim()+". "+recipe:recipe)}>{recipe}</button>)}</div>
+            <label className="studio-label">Describe your video</label><textarea className="studio-prompt" value={videoPrompt} onChange={e=>setVideoPrompt(e.target.value)} placeholder="Describe the scene, movement, camera motion, and visual style…"/><div className="studio-enhance-row"><label>Camera movement<select value={videoCamera} onChange={e=>setVideoCamera(e.target.value)}><option value="slow cinematic dolly">Slow dolly</option><option value="smooth orbit around the subject">Orbit shot</option><option value="crane rise revealing the scene">Crane reveal</option><option value="steady tracking shot">Tracking shot</option><option value="gentle handheld movement">Handheld</option><option value="static locked-off shot">Static shot</option></select></label><label>Visual style<select value={videoLook} onChange={e=>setVideoLook(e.target.value)}><option value="cinematic realism">Cinematic</option><option value="anime film aesthetic">Anime</option><option value="stylized 3D animation">3D animation</option><option value="dreamlike fantasy visuals">Fantasy</option><option value="documentary realism">Documentary</option></select></label></div><div className="video-options"><label className="studio-label">Duration<select className="studio-select" value={videoDuration} onChange={e=>setVideoDuration(e.target.value)}><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></label><label className="studio-label">Aspect ratio<select className="studio-select" value={videoAspectRatio} onChange={e=>setVideoAspectRatio(e.target.value)}><option value="16:9">16:9 · Landscape</option><option value="9:16">9:16 · Portrait</option><option value="1:1">1:1 · Square</option><option value="4:3">4:3</option><option value="3:4">3:4 · Portrait</option><option value="21:9">21:9 · Wide</option></select></label></div><div className="studio-recipe-row"><span>Scene starters</span>{["A futuristic city at sunset","A sports car driving through a neon city","A fantasy castle above the clouds","A product rotating in a dark studio"].map(recipe=><button type="button" className="secondary" key={recipe} onClick={()=>setVideoPrompt(current=>current.trim()?current.trim()+". "+recipe:recipe)}>{recipe}</button>)}</div>
             {videoMode==="image" && <><label className="upload-image"><Upload size={18}/>Choose a starting image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setVideoError("Choose an image smaller than 5 MB.");return;}const reader=new FileReader();reader.onload=()=>{setVideoImage(String(reader.result||""));setVideoError("");};reader.readAsDataURL(file);}}/></label>{videoImage&&<div className="video-image-preview"><img src={videoImage} alt="Selected starting frame"/></div>}</>}
             {videoError&&<div className="generation-error" role="alert">{videoError}</div>}
-            {videoBusy&&<div className="studio-note">Generation status: {videoStatus || "starting"} · Video generation can take several minutes. Keep this page open.</div>}
+            {videoBusy&&<div className="video-progress-panel"><div className="video-progress-label"><span>Generation status: {videoStatus || "starting"}</span><b>{videoProgress===null?"Working…":`${videoProgress}%`}</b></div><div className="video-progress-track"><span className={videoProgress===null?"indeterminate":""} style={videoProgress===null?undefined:{width:`${videoProgress}%`}}/></div><small>Video generation can take several minutes. You can keep this page open or return to Recent videos later.</small></div>}
             <button className="primary" disabled={!kvaraUser||!videoPrompt.trim()||videoBusy||(videoMode==="image"&&!videoImage)} onClick={generateKvaraVideo}><Video size={16}/>{videoBusy?"Generating video…":"Generate video"}</button>
-            <div className="studio-note">Replicate video generation may use paid credits. Ask a parent or guardian before using any paid credits. Video output links may expire.</div>
+            <div className="studio-note">Engine: Agnes Video 2.5 Flash · 720p · 4–12 seconds. Georgian and Russian prompts are translated into English for the video model. The free shared queue can be busy, and availability may change. A parent or guardian should handle provider account and API-key setup. 9:16 output may have orientation issues.</div>
             {videoUrl&&<div className="video-preview"><video controls playsInline src={videoUrl}/><a className="secondary" href={videoUrl} target="_blank" rel="noreferrer" download="kvara-generated-video.mp4"><Download size={16}/>Open / download video</a></div>}
             <div className="video-history"><div className="business-section-head"><div><h2>Recent videos</h2><p>Your recent video generation jobs.</p></div><button className="secondary" onClick={loadVideoHistory}>Refresh</button></div>{videoHistory.length===0?<p className="studio-note">No videos generated yet.</p>:videoHistory.map(item=><article className="video-history-item" key={item.id}><div><b>{item.prompt}</b><small>{item.status} · {new Date(item.createdAt).toLocaleString()}</small></div><div className="video-history-actions"><button className="secondary" type="button" onClick={()=>{setVideoPrompt(item.prompt);setVideoUrl(item.videoUrl||"");setVideoError("");}}>Use prompt again</button>{item.videoUrl&&<a href={item.videoUrl} target="_blank" rel="noreferrer">Open video</a>}</div></article>)}</div>
           </div></div>}</section>}
