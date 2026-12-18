@@ -10,6 +10,13 @@ async function kvaraRequest(path: string, options: RequestInit = {}) {
   return data;
 }
 
+function resolveKvaraVideoUrl(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  if (value.startsWith("https://")) return value;
+  if (value.startsWith("/api/video-file/")) return KVARA_API_BASE + value;
+  return "";
+}
+
 type Lang = "en" | "ka" | "ru";
 type Section = "webora" | "projects" | "upgrader" | "business" | "command" | "workflows" | "drive" | "developer" | "monitor" | "team" | "documents" | "support" | "marketplace" | "security" | "help" | "kvara" | "settings" | "about" | "account";
 
@@ -307,7 +314,7 @@ export default function App() {
   async function loadVideoHistory() {
     try {
       const data = await kvaraRequest("/api/videos");
-      setVideoHistory(Array.isArray(data.videos) ? data.videos : []);
+      setVideoHistory(Array.isArray(data.videos) ? data.videos.map((item: any) => ({ ...item, videoUrl: resolveKvaraVideoUrl(item.videoUrl) || null })) : []);
     } catch { setVideoHistory([]); }
   }
 
@@ -327,16 +334,18 @@ export default function App() {
       });
       if (typeof data.id !== "string") throw new Error(data.error || "Kvara AI did not return a video job ID.");
       setVideoStatus(String(data.status || "starting"));
-      if (typeof data.videoUrl === "string" && data.videoUrl.startsWith("https://")) {
-        setVideoUrl(data.videoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
+      const directVideoUrl = resolveKvaraVideoUrl(data.videoUrl);
+      if (directVideoUrl) {
+        setVideoUrl(directVideoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
       }
       for (let attempt = 0; attempt < 120; attempt++) {
         await new Promise(resolve => window.setTimeout(resolve, 15000));
         const status = await kvaraRequest("/api/video/" + encodeURIComponent(data.id));
         setVideoStatus(String(status.status || "processing"));
         if (typeof status.progress === "number") setVideoProgress(status.progress);
-        if (typeof status.videoUrl === "string" && status.videoUrl.startsWith("https://")) {
-          setVideoUrl(status.videoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
+        const completedVideoUrl = resolveKvaraVideoUrl(status.videoUrl);
+        if (completedVideoUrl) {
+          setVideoUrl(completedVideoUrl); setVideoStatus("succeeded"); setVideoProgress(100); await loadVideoHistory(); return;
         }
         if (status.status === "failed" || status.status === "canceled") {
           throw new Error(status.error || "Video generation did not complete.");
@@ -488,7 +497,7 @@ export default function App() {
             {videoError&&<div className="generation-error" role="alert">{videoError}</div>}
             {videoBusy&&<div className="video-progress-panel"><div className="video-progress-label"><span>Generation status: {videoStatus || "starting"}</span><b>{videoProgress===null?"Working…":`${videoProgress}%`}</b></div><div className="video-progress-track"><span className={videoProgress===null?"indeterminate":""} style={videoProgress===null?undefined:{width:`${videoProgress}%`}}/></div><small>Video generation can take several minutes. You can keep this page open or return to Recent videos later.</small></div>}
             <button className="primary" disabled={!kvaraUser||!videoPrompt.trim()||videoBusy||(videoMode==="image"&&!videoImage)} onClick={generateKvaraVideo}><Video size={16}/>{videoBusy?"Generating video…":"Generate video"}</button>
-            <div className="studio-note">Engine: Zhipu BigModel CogVideoX-Flash · 5 seconds · up to 720p. Supports text-to-video and image-to-video. Georgian and Russian prompts are translated into English. Free access and usage limits are controlled by BigModel. A parent or guardian should handle provider account and API-key setup.</div>
+            <div className="studio-note">Engine: Agnes AI Video 2.5 Flash · 8 seconds · 720p. Supports text-to-video and image-to-video. Free promotional pricing and usage limits may change. Video generation stays disabled until the $0 price is confirmed. A parent or guardian should handle provider account and API-key setup. A parent or guardian should handle provider account and API-key setup.</div>
             {videoUrl&&<div className="video-preview"><video controls playsInline src={videoUrl}/><a className="secondary" href={videoUrl} target="_blank" rel="noreferrer" download="kvara-generated-video.mp4"><Download size={16}/>Open / download video</a></div>}
             <div className="video-history"><div className="business-section-head"><div><h2>Recent videos</h2><p>Your recent video generation jobs.</p></div><button className="secondary" onClick={loadVideoHistory}>Refresh</button></div>{videoHistory.length===0?<p className="studio-note">No videos generated yet.</p>:videoHistory.map(item=><article className="video-history-item" key={item.id}><div><b>{item.prompt}</b><small>{item.status} · {new Date(item.createdAt).toLocaleString()}</small></div><div className="video-history-actions"><button className="secondary" type="button" onClick={()=>{setVideoPrompt(item.prompt);setVideoUrl(item.videoUrl||"");setVideoError("");}}>Use prompt again</button>{item.videoUrl&&<a href={item.videoUrl} target="_blank" rel="noreferrer">Open video</a>}</div></article>)}</div>
           </div></div>}</section>}
