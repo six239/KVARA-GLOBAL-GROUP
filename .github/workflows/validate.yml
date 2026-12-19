@@ -3,6 +3,8 @@ name: Validate KGG build
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [feature/dialogue-api]
   workflow_dispatch:
 
 permissions:
