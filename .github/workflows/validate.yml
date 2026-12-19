@@ -1,0 +1,26 @@
+name: Validate KGG build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/dialogue-api]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build production app
+        run: npm run build
