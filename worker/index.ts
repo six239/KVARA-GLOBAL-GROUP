@@ -172,6 +172,82 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/dialogue/generate") {
+      if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+
+      const token = readCookie(request, "kgg_session");
+      if (!token) return json({ error: "Sign in to use the Dialogue Generator." }, 401);
+      const user = await env.AUTH_DB.prepare(
+        "SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.disabled_at IS NULL"
+      ).bind(await digest(token), new Date().toISOString()).first<{ id: string }>();
+      if (!user) return json({ error: "Your session has expired. Please sign in again." }, 401);
+
+      let body: { prompt?: unknown; language?: unknown; tone?: unknown; durationSeconds?: unknown; characters?: unknown };
+      try {
+        body = await request.json() as typeof body;
+      } catch {
+        return json({ error: "Invalid JSON." }, 400);
+      }
+
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (prompt.length < 5 || prompt.length > 2500) {
+        return json({ error: "Describe the scene in 5–2,500 characters." }, 400);
+      }
+
+      const supportedLanguages = ["English", "Russian", "Japanese", "Korean", "Spanish", "French", "German"];
+      const language = typeof body.language === "string" && supportedLanguages.includes(body.language)
+        ? body.language
+        : "English";
+      const tone = typeof body.tone === "string" ? body.tone.trim().slice(0, 80) : "Natural";
+      const durationSeconds = typeof body.durationSeconds === "number" && Number.isInteger(body.durationSeconds)
+        ? body.durationSeconds
+        : 30;
+      if (durationSeconds < 10 || durationSeconds > 180) {
+        return json({ error: "Dialogue duration must be between 10 and 180 seconds." }, 400);
+      }
+
+      const characters = Array.isArray(body.characters)
+        ? body.characters.slice(0, 4).map((name: unknown) => typeof name === "string" ? name.trim().slice(0, 50) : "").filter(Boolean)
+        : [];
+      if (Array.isArray(body.characters) && (body.characters.length < 1 || body.characters.length > 4 || characters.length !== body.characters.length)) {
+        return json({ error: "Provide between 1 and 4 valid character names." }, 400);
+      }
+
+      try {
+        const result = await env.AI.run("@cf/qwen/qwen3.8-27b", {
+          messages: [
+            {
+              role: "system",
+              content: "You are the KVARA Video Studio dialogue writer. Write original, age-appropriate dialogue for general audiences. Do not imitate real celebrities, streamers, influencers, or copyrighted fictional characters. Use clear speaker labels and natural spoken lines. Do not include production notes unless they are needed to understand the scene. Reply only in the requested language."
+            },
+            {
+              role: "user",
+              content: [
+                "Write a dialogue script for this scene:",
+                prompt,
+                "Language: " + language,
+                "Tone: " + tone,
+                "Target spoken duration: about " + durationSeconds + " seconds.",
+                characters.length ? "Characters: " + characters.join(", ") : "Choose suitable character names if needed.",
+                "Format each line as CHARACTER NAME: spoken dialogue. Keep the length appropriate for the requested duration."
+              ].join("\n\n")
+            }
+          ],
+          max_tokens: 1800,
+          temperature: 0.55
+        });
+        const choiceContent = (result as any)?.choices?.[0]?.message?.content;
+        const dialogue = typeof result.response === "string"
+          ? result.response.trim()
+          : typeof choiceContent === "string" ? choiceContent.trim() : "";
+        if (!dialogue) return json({ error: "The dialogue model returned an empty response. Please try again." }, 502);
+        return json({ ok: true, dialogue: dialogue.slice(0, 12000), language, durationSeconds, characters });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "Unknown Workers AI error";
+        return json({ error: "Dialogue generation failed: " + detail.slice(0, 240) }, 502);
+      }
+    }
+
     if (url.pathname === "/api/generate-image") {
       if (request.method !== "POST") return json({ error:"Use POST." },405);
       let body: { prompt?: unknown };
