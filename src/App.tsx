@@ -146,6 +146,14 @@ export default function App() {
   const [imageError, setImageError] = useState("");
   const [videoMode, setVideoMode] = useState<"text" | "image">("text");
   const [videoPrompt, setVideoPrompt] = useState("");
+  const [dialoguePrompt, setDialoguePrompt] = useState("");
+  const [dialogueLanguage, setDialogueLanguage] = useState("English");
+  const [dialogueTone, setDialogueTone] = useState("Natural");
+  const [dialogueDuration, setDialogueDuration] = useState(30);
+  const [dialogueCharacters, setDialogueCharacters] = useState("");
+  const [dialogueText, setDialogueText] = useState("");
+  const [dialogueBusy, setDialogueBusy] = useState(false);
+  const [dialogueError, setDialogueError] = useState("");
   const [videoAspectRatio, setVideoAspectRatio] = useState("16:9");
   const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const [videoCamera, setVideoCamera] = useState("slow cinematic dolly");
@@ -312,10 +320,31 @@ export default function App() {
   }
 
   async function loadVideoHistory() {
+    // Video-job endpoints are intentionally not called until a real provider is configured.
+    setVideoHistory([]);
+  }
+
+  async function generateDialogue() {
+    const prompt = dialoguePrompt.trim();
+    if (!account) { setDialogueError("Sign in with your KGG account to generate dialogue."); return; }
+    if (prompt.length < 5 || dialogueBusy) return;
+    const characters = dialogueCharacters.split(",").map(name => name.trim()).filter(Boolean);
+    if (characters.length > 4) { setDialogueError("Enter no more than four character names, separated by commas."); return; }
+    setDialogueBusy(true); setDialogueError(""); setDialogueText("");
     try {
-      const data = await kvaraRequest("/api/videos");
-      setVideoHistory(Array.isArray(data.videos) ? data.videos.map((item: any) => ({ ...item, videoUrl: resolveKvaraVideoUrl(item.videoUrl) || null })) : []);
-    } catch { setVideoHistory([]); }
+      const response = await fetch("/api/dialogue/generate", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, language: dialogueLanguage, tone: dialogueTone, durationSeconds: dialogueDuration, ...(characters.length ? { characters } : {}) })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Dialogue request failed (${response.status}).`);
+      if (typeof data.dialogue !== "string" || !data.dialogue.trim()) throw new Error("The dialogue API returned an empty script.");
+      setDialogueText(data.dialogue);
+    } catch (error) {
+      setDialogueError(error instanceof Error ? error.message : "Dialogue generation failed.");
+    } finally { setDialogueBusy(false); }
   }
 
   async function generateKvaraVideo() {
@@ -490,14 +519,29 @@ export default function App() {
           {kvaraView === "image" && <div className="image-studio"><div className="studio-tabs"><button className={imageView==="creator"?"studio-tab active":"studio-tab"} onClick={() => setImageView("creator")}><Sparkles size={15}/>Image Creator</button><button className={imageView==="editor"?"studio-tab active":"studio-tab"} onClick={() => setImageView("editor")}><WandSparkles size={15}/>Image Editor</button></div>{imageView==="creator"&&<div className="studio-panel"><div className="editor-heading"><Sparkles size={22}/><div><b>Image Creator</b><p>Generate images using your connected Kvara AI account.</p></div></div>{!kvaraUser&&<div className="business-note">Connect your Kvara AI account in the Kvara AI Chat tab before generating images. <button className="secondary" onClick={()=>setKvaraView("home")}>Connect account</button></div>}<label className="studio-label">Image description</label><textarea className="studio-prompt" value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="Describe the image you want to create…"/><div className="studio-enhance-row"><label>Visual style<select value={imageStyle} onChange={e=>setImageStyle(e.target.value)}><option value="cinematic, photorealistic">Cinematic realism</option><option value="anime illustration">Anime</option><option value="premium 3D render">3D render</option><option value="watercolor painting">Watercolor</option><option value="editorial fashion photography">Editorial photo</option><option value="minimal product photography">Product photo</option></select></label><button className="secondary" type="button" onClick={enhanceImagePrompt}><WandSparkles size={15}/> Improve prompt</button></div><div className="studio-recipe-row"><span>Quick recipes</span>{["dramatic movie poster, bold lighting","dreamy fantasy landscape, glowing atmosphere","clean luxury product shot, studio lighting","anime character portrait, detailed background"].map(recipe=><button type="button" className="secondary" key={recipe} onClick={()=>useImageRecipe(recipe)}>{recipe.split(",")[0]}</button>)}</div>{imageError&&<div className="generation-error" role="alert">{imageError}</div>}{imageBusy&&<div className="studio-note">Generating your image… this may take a little while.</div>}<button className="primary" disabled={!kvaraUser||!imagePrompt.trim()||imageBusy} onClick={generateKvaraImage}><Sparkles size={16}/>{imageBusy?"Generating…":"Generate image"}</button>{generatedImage&&<div className="generated-image-result"><img crossOrigin="use-credentials" src={generatedImage} alt="Generated by Kvara AI"/><button className="secondary" onClick={downloadKvaraImage} disabled={imageDownloading}><Download size={16}/>{imageDownloading?"Downloading…":"Download image"}</button></div>}</div>}{imageView==="editor"&&<div className="image-editor"><div className="editor-heading"><ImageIcon size={22}/><div><b>Image Editor</b><p>Upload an image, adjust it, and download your edit.</p></div></div><label className="upload-image"><Upload size={18}/>Choose an image<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(file){const reader=new FileReader();reader.onload=()=>{setEditImage(String(reader.result));setBrightness(100);setContrast(100);setSaturation(100);setRotation(0);};reader.readAsDataURL(file);}}}/></label>{editImage&&<><div className="editor-preview"><img src={editImage} alt="Image being edited" style={{filter:`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`,transform:`rotate(${rotation}deg)`}}/></div><div className="editor-controls"><label>Brightness <span>{brightness}%</span><input type="range" min="0" max="200" value={brightness} onChange={e=>setBrightness(Number(e.target.value))}/></label><label>Contrast <span>{contrast}%</span><input type="range" min="0" max="200" value={contrast} onChange={e=>setContrast(Number(e.target.value))}/></label><label>Saturation <span>{saturation}%</span><input type="range" min="0" max="200" value={saturation} onChange={e=>setSaturation(Number(e.target.value))}/></label><button className="secondary" onClick={()=>setRotation((rotation+90)%360)}><RotateCw size={16}/> Rotate 90°</button><button className="primary" onClick={downloadEditedImage}><Download size={16}/> Download edited image</button></div></>}</div>}</div>}
           {kvaraView === "video" && <div className="video-studio"><div className="studio-panel">
             <div className="editor-heading"><Video size={22}/><div><b>Video Studio</b><p>Create a short video from a text prompt or animate an image.</p></div></div>
-            {!kvaraUser && <div className="business-note">Connect your Kvara AI account in the Chat tab before generating videos. <button className="secondary" onClick={() => setKvaraView("home")}>Connect account</button></div>}
+            {!account && <div className="business-note">Sign in with your KGG account to use the Dialogue Generator. <button className="secondary" onClick={() => setSection("account")}>Sign in</button></div>}
+            <div className="studio-panel dialogue-generator-panel">
+              <div className="editor-heading"><WandSparkles size={22}/><div><b>Dialogue Generator</b><p>Create an original script for your video scene.</p></div></div>
+              <label className="studio-label">Scene description</label>
+              <textarea className="studio-prompt" value={dialoguePrompt} onChange={e=>setDialoguePrompt(e.target.value)} placeholder="Describe the scene and what the characters are discussing…"/>
+              <div className="studio-enhance-row">
+                <label>Language<select value={dialogueLanguage} onChange={e=>setDialogueLanguage(e.target.value)}><option>English</option><option>Russian</option><option>Japanese</option><option>Korean</option><option>Spanish</option><option>French</option><option>German</option></select></label>
+                <label>Tone<select value={dialogueTone} onChange={e=>setDialogueTone(e.target.value)}><option>Natural</option><option>Funny</option><option>Dramatic</option><option>Energetic</option><option>Cinematic</option><option>Calm</option></select></label>
+                <label>Duration<select value={dialogueDuration} onChange={e=>setDialogueDuration(Number(e.target.value))}><option value={10}>10 seconds</option><option value={30}>30 seconds</option><option value={60}>1 minute</option><option value={90}>90 seconds</option><option value={120}>2 minutes</option><option value={180}>3 minutes</option></select></label>
+              </div>
+              <label className="studio-label">Character names <span className="studio-note">Optional · up to 4, separated by commas</span></label>
+              <input className="studio-select" value={dialogueCharacters} onChange={e=>setDialogueCharacters(e.target.value)} placeholder="Alex, Mia"/>
+              {dialogueError&&<div className="generation-error" role="alert">{dialogueError}</div>}
+              <button className="primary" type="button" disabled={!account||dialogueBusy||dialoguePrompt.trim().length<5} onClick={generateDialogue}><WandSparkles size={16}/>{dialogueBusy?"Writing dialogue…":"Generate dialogue"}</button>
+              {dialogueText&&<div className="dialogue-result"><label className="studio-label">Generated dialogue</label><textarea className="studio-prompt" rows={10} value={dialogueText} onChange={e=>setDialogueText(e.target.value)}/><button className="secondary" type="button" onClick={()=>{void navigator.clipboard?.writeText(dialogueText);}}>Copy dialogue</button><button className="secondary" type="button" onClick={()=>setVideoPrompt(current=>current.trim()?current+"\n\n"+dialogueText:dialogueText)}>Add to video prompt</button></div>}
+            </div>
             <div className="studio-tabs"><button className={videoMode==="text"?"studio-tab active":"studio-tab"} onClick={() => setVideoMode("text")}>Text-to-Video</button><button className={videoMode==="image"?"studio-tab active":"studio-tab"} onClick={() => setVideoMode("image")}>Image-to-Video</button></div>
             <label className="studio-label">Describe your video</label><textarea className="studio-prompt" value={videoPrompt} onChange={e=>setVideoPrompt(e.target.value)} placeholder="Describe the scene, movement, camera motion, and visual style…"/><div className="studio-enhance-row"><label>Camera movement<select value={videoCamera} onChange={e=>setVideoCamera(e.target.value)}><option value="slow cinematic dolly">Slow dolly</option><option value="smooth orbit around the subject">Orbit shot</option><option value="crane rise revealing the scene">Crane reveal</option><option value="steady tracking shot">Tracking shot</option><option value="gentle handheld movement">Handheld</option><option value="static locked-off shot">Static shot</option></select></label><label>Visual style<select value={videoLook} onChange={e=>setVideoLook(e.target.value)}><option value="cinematic realism">Cinematic</option><option value="anime film aesthetic">Anime</option><option value="stylized 3D animation">3D animation</option><option value="dreamlike fantasy visuals">Fantasy</option><option value="documentary realism">Documentary</option></select></label></div><div className="video-options"><label className="studio-label">Duration<span className="studio-select" aria-label="Fixed duration">5 seconds · fixed</span></label><label className="studio-label">Aspect ratio<select className="studio-select" value={videoAspectRatio} onChange={e=>setVideoAspectRatio(e.target.value)}><option value="16:9">16:9 · Landscape</option><option value="9:16">9:16 · Portrait</option><option value="1:1">1:1 · Square</option><option value="4:3">4:3</option><option value="3:4">3:4 · Portrait</option><option value="21:9">21:9 · Wide</option></select></label></div><div className="studio-recipe-row"><span>Scene starters</span>{["A futuristic city at sunset","A sports car driving through a neon city","A fantasy castle above the clouds","A product rotating in a dark studio"].map(recipe=><button type="button" className="secondary" key={recipe} onClick={()=>setVideoPrompt(current=>current.trim()?current.trim()+". "+recipe:recipe)}>{recipe}</button>)}</div>
             {videoMode==="image" && <><label className="upload-image"><Upload size={18}/>Choose a starting image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setVideoError("Choose an image smaller than 5 MB.");return;}const reader=new FileReader();reader.onload=()=>{setVideoImage(String(reader.result||""));setVideoError("");};reader.readAsDataURL(file);}}/></label>{videoImage&&<div className="video-image-preview"><img src={videoImage} alt="Selected starting frame"/></div>}</>}
             {videoError&&<div className="generation-error" role="alert">{videoError}</div>}
             {videoBusy&&<div className="video-progress-panel"><div className="video-progress-label"><span>Generation status: {videoStatus || "starting"}</span><b>{videoProgress===null?"Working…":`${videoProgress}%`}</b></div><div className="video-progress-track"><span className={videoProgress===null?"indeterminate":""} style={videoProgress===null?undefined:{width:`${videoProgress}%`}}/></div><small>Video generation can take several minutes. You can keep this page open or return to Recent videos later.</small></div>}
-            <button className="primary" disabled={!kvaraUser||!videoPrompt.trim()||videoBusy||(videoMode==="image"&&!videoImage)} onClick={generateKvaraVideo}><Video size={16}/>{videoBusy?"Generating video…":"Generate video"}</button>
-            <div className="studio-note">Engine: Agnes AI Video 2.5 Flash · 8 seconds · 720p. Supports text-to-video and image-to-video. Free promotional pricing and usage limits may change. Video generation stays disabled until the $0 price is confirmed. A parent or guardian should handle provider account and API-key setup. A parent or guardian should handle provider account and API-key setup.</div>
+            <button className="primary" disabled title="Video provider is not connected yet"><Video size={16}/>Video generation coming after provider setup</button>
+            <div className="studio-note">Dialogue generation is connected to your KGG account. Video generation remains disabled until a real provider, endpoint, and verified pricing are configured. No fake video jobs or placeholder outputs are created.</div>
             {videoUrl&&<div className="video-preview"><video controls playsInline src={videoUrl}/><a className="secondary" href={videoUrl} target="_blank" rel="noreferrer" download="kvara-generated-video.mp4"><Download size={16}/>Open / download video</a></div>}
             <div className="video-history"><div className="business-section-head"><div><h2>Recent videos</h2><p>Your recent video generation jobs.</p></div><button className="secondary" onClick={loadVideoHistory}>Refresh</button></div>{videoHistory.length===0?<p className="studio-note">No videos generated yet.</p>:videoHistory.map(item=><article className="video-history-item" key={item.id}><div><b>{item.prompt}</b><small>{item.status} · {new Date(item.createdAt).toLocaleString()}</small></div><div className="video-history-actions"><button className="secondary" type="button" onClick={()=>{setVideoPrompt(item.prompt);setVideoUrl(item.videoUrl||"");setVideoError("");}}>Use prompt again</button>{item.videoUrl&&<a href={item.videoUrl} target="_blank" rel="noreferrer">Open video</a>}</div></article>)}</div>
           </div></div>}</section>}
