@@ -427,7 +427,7 @@ export default function App() {
         credentials: "omit",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: prompt.trim(), language: lang },
+        body: JSON.stringify({ prompt: prompt.trim(), language: lang }),
         signal: AbortSignal.timeout(120000)
       });
       const data = await response.json().catch(() => ({}));
