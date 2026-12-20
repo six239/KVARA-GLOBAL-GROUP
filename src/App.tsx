@@ -421,10 +421,14 @@ export default function App() {
     setGenerationError("");
     setGeneratedHtml("");
     try {
-      const response = await fetch("/api/generate-website", {
+      const response = await fetch("https://kvaraglobalgroup.kvaraglobal.workers.dev/api/generate-website", {
         method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: prompt.trim(), language: lang })
+        body: JSON.stringify({ prompt: prompt.trim(), language: lang },
+        signal: AbortSignal.timeout(120000)
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || `Generation failed (${response.status})`);
