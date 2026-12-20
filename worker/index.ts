@@ -366,18 +366,18 @@ Website requirements:
 ${prompt}
 
 Generate the complete standalone HTML now:`,
-          // Give the model enough room for a complete multi-section HTML page.
-          // Keep the prompt explicit about compact, self-contained output to reduce truncation.
-          max_tokens: 6000,
-          temperature: 0.25
+          // Keep synchronous inference short enough to avoid Workers AI request timeouts.
+          // The generator instructions prioritize a compact, complete single-page website.
+          max_tokens: 2800,
+          temperature: 0.2
         });
 
         let html = typeof result.response === "string" ? result.response.trim() : "";
         html = html.replace(/^\x60\x60\x60(?:html)?\s*/i, "").replace(/\s*\x60\x60\x60$/i, "");
         const firstTag = html.search(/<!doctype html|<html[\s>]/i);
         if (firstTag > 0) html = html.slice(firstTag);
-        if (!html || !/<html[\s>]/i.test(html) || html.length > 120000) {
-          return json({ error: "The AI did not return a complete website. Please try a more specific prompt." }, 502);
+        if (!html || !/<html[\s>]/i.test(html) || !/<\/html\s*>\s*$/i.test(html) || html.length > 120000) {
+          return json({ error: "The AI response was incomplete. Try a shorter description with fewer sections." }, 502);
         }
 
         const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
