@@ -74,7 +74,7 @@ export default {
         const used = Math.max(0, Math.min(300, Number(usage?.used_gpu_seconds || 0)));
         return json({
           ok: true, quotaSeconds: 300, usedSeconds: used,
-          remainingSeconds: 300 - used, resetAt: quotaDayUtc + "T24:00:00Z",
+          remainingSeconds: 300 - used, resetAt: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1)).toISOString(),
           timezone: "UTC", provider: "free-capacity-dependent",
           generationAvailable: false,
           message: "Your personal daily allowance is available, but free GPU generation is not connected yet."
