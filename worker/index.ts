@@ -51,6 +51,57 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Free Video Studio quota API. Provider execution is deliberately disabled
+    // until a verified free GPU Space is connected; this route never falls back
+    // to a paid provider.
+    if (url.pathname.startsWith("/api/video/")) {
+      const token = readCookie(request, "kgg_session");
+      if (!token) return json({ error: "Sign in to use Video Studio." }, 401);
+      const videoUser = await env.AUTH_DB.prepare(
+        "SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.disabled_at IS NULL"
+      ).bind(await digest(token), new Date().toISOString()).first<{ id: string }>();
+      if (!videoUser) return json({ error: "Your session has expired. Please sign in again." }, 401);
+
+      const quotaDayUtc = new Date().toISOString().slice(0, 10);
+      if (url.pathname === "/api/video/quota") {
+        if (request.method !== "GET") return json({ error: "Use GET." }, 405);
+        await env.AUTH_DB.prepare(
+          "INSERT INTO video_daily_usage (user_id, quota_day_utc, used_gpu_seconds) VALUES (?, ?, 0) ON CONFLICT(user_id, quota_day_utc) DO NOTHING"
+        ).bind(videoUser.id, quotaDayUtc).run();
+        const usage = await env.AUTH_DB.prepare(
+          "SELECT used_gpu_seconds FROM video_daily_usage WHERE user_id=? AND quota_day_utc=?"
+        ).bind(videoUser.id, quotaDayUtc).first<{ used_gpu_seconds: number }>();
+        const used = Math.max(0, Math.min(300, Number(usage?.used_gpu_seconds || 0)));
+        return json({
+          ok: true, quotaSeconds: 300, usedSeconds: used,
+          remainingSeconds: 300 - used, resetAt: quotaDayUtc + "T24:00:00Z",
+          timezone: "UTC", provider: "free-capacity-dependent",
+          generationAvailable: false,
+          message: "Your personal daily allowance is available, but free GPU generation is not connected yet."
+        });
+      }
+
+      if (url.pathname === "/api/video/jobs") {
+        if (request.method === "GET") {
+          const jobs = await env.AUTH_DB.prepare(
+            "SELECT id,status,mode,gpu_seconds AS gpuSeconds,created_at AS createdAt,updated_at AS updatedAt,result_url AS resultUrl,error_code AS errorCode FROM video_jobs WHERE user_id=? ORDER BY created_at DESC LIMIT 20"
+          ).bind(videoUser.id).all<Record<string, unknown>>();
+          return json({ ok: true, jobs: jobs.results || [], generationAvailable: false });
+        }
+        if (request.method === "POST") {
+          // Do not accept jobs until a real, verified free provider adapter exists.
+          // This prevents misleading queued states and accidental paid execution.
+          return json({
+            error: "Free GPU generation is not connected yet. Your quota is safe; no GPU time or money was used.",
+            code: "FREE_GPU_NOT_CONFIGURED",
+            generationAvailable: false
+          }, 503);
+        }
+        return json({ error: "Use GET or POST." }, 405);
+      }
+      return json({ error: "Video API route not found." }, 404);
+    }
+
     if (url.pathname === "/api/stats") {
       if (request.method !== "GET" && request.method !== "POST") return json({ error: "Use GET or POST." }, 405);
       if (request.method === "POST") {
