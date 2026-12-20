@@ -385,9 +385,8 @@ Website requirements:
 ${prompt}
 
 Generate the complete standalone HTML now:`,
-          // Keep synchronous inference short enough to avoid Workers AI request timeouts.
-          // The generator instructions prioritize a compact, complete single-page website.
-          max_tokens: 2800,
+          // Allow enough output for a complete page while keeping the requested design compact.
+          max_tokens: 4096,
           temperature: 0.2
         });
 
