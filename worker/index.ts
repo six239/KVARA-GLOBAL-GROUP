@@ -19,6 +19,16 @@ interface Env {
 const json = (body: Record<string, unknown>, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+function weboraJson(request: Request, body: Record<string, unknown>, status = 200) {
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  });
+  return Response.json(body, { status, headers });
+}
+
 
 const encoder = new TextEncoder();
 const toHex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
@@ -341,18 +351,27 @@ export default {
     }
 
     if (url.pathname === "/api/generate-website") {
-      if (request.method !== "POST") return json({ error: "Use POST to generate a website." }, 405);
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "86400",
+          "Cache-Control": "no-store"
+        } });
+      }
+      if (request.method !== "POST") return weboraJson(request, { error: "Use POST to generate a website." }, 405);
 
       let body: { prompt?: unknown; language?: unknown };
       try {
         body = await request.json() as { prompt?: unknown; language?: unknown };
       } catch {
-        return json({ error: "The request body must be valid JSON." }, 400);
+        return weboraJson(request, { error: "The request body must be valid JSON." }, 400);
       }
 
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-      if (prompt.length < 10) return json({ error: "Please describe the website in at least 10 characters." }, 400);
-      if (prompt.length > 4000) return json({ error: "Please keep the website description under 4,000 characters." }, 400);
+      if (prompt.length < 10) return weboraJson(request, { error: "Please describe the website in at least 10 characters." }, 400);
+      if (prompt.length > 4000) return weboraJson(request, { error: "Please keep the website description under 4,000 characters." }, 400);
 
       const language = body.language === "ka" ? "Georgian" : body.language === "ru" ? "Russian" : "English";
 
@@ -377,15 +396,15 @@ Generate the complete standalone HTML now:`,
         const firstTag = html.search(/<!doctype html|<html[\s>]/i);
         if (firstTag > 0) html = html.slice(firstTag);
         if (!html || !/<html[\s>]/i.test(html) || !/<\/html\s*>\s*$/i.test(html) || html.length > 120000) {
-          return json({ error: "The AI response was incomplete. Try a shorter description with fewer sections." }, 502);
+          return weboraJson(request, { error: "The AI response was incomplete. Try a shorter description with fewer sections." }, 502);
         }
 
         const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const title = titleMatch?.[1]?.replace(/<[^>]+>/g, "").trim().slice(0, 100) || "Webora AI Website";
-        return json({ ok: true, title, html });
+        return weboraJson(request, { ok: true, title, html });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown AI service error";
-        return json({ error: `Website generation failed: ${message.slice(0, 240)}` }, 502);
+        return weboraJson(request, { error: `Website generation failed: ${message.slice(0, 240)}` }, 502);
       }
     }
 
