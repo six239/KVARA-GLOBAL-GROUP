@@ -37,9 +37,10 @@ function readCookie(request: Request, name: string) {
 
 const websiteInstructions = `You are Webora AI, a professional front-end website generator.
 Create a complete, polished, responsive, standalone HTML document from the user's requirements.
-Return ONLY the HTML document. Do not use Markdown fences or explanations.
+Return ONLY valid HTML. Never use Markdown fences or explanations.
 Include <!doctype html>, html, head, a useful title, viewport meta, and body.
-Put all CSS in a style element. Use semantic accessible HTML and responsive layouts.
+Put all CSS in one style element and JavaScript in one script element. Use semantic accessible HTML and responsive layouts.
+Keep the implementation compact but complete: prioritize working navigation, clear sections, responsive styling, and functional local interactions over excessive decoration.
 You may use inline SVG for decorative icons. Do not load external scripts, stylesheets, fonts, images, or libraries.
 Do not add analytics, tracking, credential collection, hidden forms, payment flows, or code that sends data to any server.
 Do not imitate an existing brand or use copyrighted logos. Use tasteful CSS gradients and placeholder visual elements where imagery is requested.
@@ -365,8 +366,10 @@ Website requirements:
 ${prompt}
 
 Generate the complete standalone HTML now:`,
-          max_tokens: 3500,
-          temperature: 0.35
+          // Give the model enough room for a complete multi-section HTML page.
+          // Keep the prompt explicit about compact, self-contained output to reduce truncation.
+          max_tokens: 6000,
+          temperature: 0.25
         });
 
         let html = typeof result.response === "string" ? result.response.trim() : "";
