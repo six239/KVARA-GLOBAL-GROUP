@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         phrase = VoicePhraseStore.read(this)
+        BackendClient.register(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Purple, secondary = Pink, background = Bg, surface = Panel
@@ -83,12 +84,14 @@ class MainActivity : ComponentActivity() {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     isUnlocked = true
+                    BackendClient.logEvent(this@MainActivity, "fingerprint_success")
                     status = "Fingerprint verified on this device."
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     status = errString.toString()
                 }
                 override fun onAuthenticationFailed() {
+                    BackendClient.logEvent(this@MainActivity, "fingerprint_failed")
                     status = "Fingerprint not recognized. Try again."
                 }
             })
@@ -114,13 +117,14 @@ class MainActivity : ComponentActivity() {
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onError(error: Int) { status = "Voice recognition failed. Try again." }
+            override fun onError(error: Int) { BackendClient.logEvent(this@MainActivity, "voice_phrase_failed"); status = "Voice recognition failed. Try again." }
             override fun onResults(results: Bundle?) {
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 if (VoicePhraseStore.matches(this@MainActivity, spoken)) {
                     isUnlocked = true
+                    BackendClient.logEvent(this@MainActivity, "voice_phrase_success")
                     status = "Voice passphrase recognized. Remember: this is not speaker verification."
-                } else status = "Passphrase did not match."
+                } else { BackendClient.logEvent(this@MainActivity, "voice_phrase_failed"); status = "Passphrase did not match." }
             }
             override fun onPartialResults(partialResults: Bundle?) {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
