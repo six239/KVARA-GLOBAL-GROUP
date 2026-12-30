@@ -125,7 +125,7 @@ export default {
       }
       const [members, online] = await Promise.all([
         env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM users WHERE disabled_at IS NULL").first<{total:number}>(),
-        env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM visitor_presence WHERE last_seen_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-5 minutes')").first<{total:number}>()
+        env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM visitor_presence WHERE last_seen_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-90 seconds')").first<{total:number}>()
       ]);
       return json({ members: members?.total || 0, online: online?.total || 0, onlineWindowMinutes: 5 });
     }
