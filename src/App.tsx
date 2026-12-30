@@ -231,7 +231,7 @@ export default function App() {
     };
     updateStats(true);
     const refreshTimer = window.setInterval(() => updateStats(false), 30000);
-    const heartbeatTimer = window.setInterval(() => updateStats(true), 60000);
+    const heartbeatTimer = window.setInterval(() => updateStats(true), 30000);
     return () => {
       active = false;
       window.clearInterval(refreshTimer);
