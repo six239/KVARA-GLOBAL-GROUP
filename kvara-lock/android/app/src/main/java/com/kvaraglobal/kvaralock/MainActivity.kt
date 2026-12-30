@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import java.util.Locale
 
 private val Bg = Color(0xFF090711)
@@ -155,7 +157,7 @@ private object VoicePhraseStore {
         val normalized = raw.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
         if (normalized.length < 6) return
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val digest = MessageDigest.getInstance("SHA-256").digest(salt + normalized.toByteArray())
+        val digest = derive(normalized, salt)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(SALT, salt.joinToString("") { "%02x".format(it) })
             .putString(HASH, digest.joinToString("") { "%02x".format(it) }).apply()
@@ -170,9 +172,18 @@ private object VoicePhraseStore {
         val expected = prefs.getString(HASH, null) ?: return false
         val salt = saltHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val normalized = spoken.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
-        val actual = MessageDigest.getInstance("SHA-256").digest(salt + normalized.toByteArray())
-            .joinToString("") { "%02x".format(it) }
-        return MessageDigest.isEqual(expected.toByteArray(), actual.toByteArray())
+        val actual = derive(normalized, salt)
+        val expectedBytes = expected.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        return MessageDigest.isEqual(expectedBytes, actual)
+    }
+
+    private fun derive(value: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(value.toCharArray(), salt, 120_000, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
     }
 }
 
