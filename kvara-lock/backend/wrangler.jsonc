@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kvara-lock-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-31",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kvara-lock-db",
+      "database_id": "c11e6064-3ec2-4e59-9739-475169106c9b"
+    }
+  ]
+}
