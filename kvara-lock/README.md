@@ -13,5 +13,11 @@ Android-only security app for Android 15 and 16.
 - android/ — native Kotlin + Jetpack Compose app.
 - backend/ — Cloudflare Worker API and D1 schema.
 
+## Cloudflare deployment
+- Worker: `kvara-lock-api`
+- API: `https://kvara-lock-api.kvaraglobal.workers.dev`
+- D1 database: `kvara-lock-db` (EU jurisdiction)
+- API stores device metadata and security-event metadata only. It does not receive fingerprint data, voice audio, or the spoken passphrase.
+
 ## Build
 Open `android/` in Android Studio, allow Gradle sync, then run the app on an Android 15/16 device.
